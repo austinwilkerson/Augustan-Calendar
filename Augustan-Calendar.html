@@ -256,6 +256,28 @@
     </main>
 
     <script>
+// Civil date arithmetic uses UTC ordinals so daylight saving cannot shift dates.
+var months = ['Petras','Jacobus','Ionus','Andreas','Philippos','Bartholomeus','Matteus','Judas','Simonus','Thomas'];
+function isLeapYear(year) { return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0); }
+function yearStart(year) { return Date.UTC(year - 1, 11, isLeapYear(year) ? 27 : 26); }
+function parts(date) {
+    var civil = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    var year = date.getFullYear();
+    if (civil >= yearStart(year + 1)) year++;
+    var offset = Math.floor((civil - yearStart(year)) / 86400000);
+    return {year: year, monthIndex: Math.floor(offset / 40), day: offset % 40 + 1};
+}
+function daysInMonth(year, month) { return month === 9 ? (isLeapYear(year + 1) ? 6 : 5) : 40; }
+function gregorian(year, month, day) {
+    var utc = new Date(yearStart(year) + (month * 40 + day - 1) * 86400000);
+    return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate(), 12);
+}
+function time(date) {
+    var seconds = Math.floor((date.getHours()*3600000 + date.getMinutes()*60000 + date.getSeconds()*1000 + date.getMilliseconds()) / 864);
+    function pad(n) { return ('0' + n).slice(-2); }
+    return pad(Math.floor(seconds/10000)) + ':' + pad(Math.floor(seconds/100)%100) + ':' + pad(seconds%100);
+}
+
         // Constants
         const DAYS_IN_FULL_MONTH = 40;
         const MONTHS_IN_YEAR = 10;
@@ -321,15 +343,21 @@
             document.getElementById('month-naming').value = 'disciple';
             
             // Set up event listeners
-            document.getElementById('month-naming').addEventListener('change', updateMonthNames);
+            document.getElementById('month-naming').addEventListener('change', () => updateMonthNames());
             document.getElementById('month-select').addEventListener('change', updateCalendar);
             document.getElementById('today-btn').addEventListener('click', goToToday);
             document.getElementById('prev-month').addEventListener('click', () => navigateMonth(-1));
             document.getElementById('next-month').addEventListener('click', () => navigateMonth(1));
             
             // Initialize time display
+            let previousDay = '';
+            setInterval(() => {
+                const day = new Date().toDateString();
+                if (previousDay && previousDay !== day) updateCalendar();
+                previousDay = day;
+            }, 1000);
             updateTime();
-            setInterval(updateTime, 1000);
+            setInterval(updateTime, 100);
             
             // Initialize calendar with today's month selected
             updateMonthNames(currentMonth);
@@ -396,7 +424,7 @@
             
             // Determine number of days in the month
             const daysInMonth = (monthIndex === MONTHS_IN_YEAR - 1)
-                ? (isLeapYear(new Date().getFullYear() + 1) ? DAYS_IN_LAST_MONTH + 1 : DAYS_IN_LAST_MONTH)
+                ? (isLeapYear(augustanToday.year + 1) ? DAYS_IN_LAST_MONTH + 1 : DAYS_IN_LAST_MONTH)
                 : DAYS_IN_FULL_MONTH;
             
             // Create day elements
@@ -500,55 +528,10 @@
         }
 
         // Get decomposed Augustan date parts
-        function getAugustanDateParts(date) {
-            const gregorianDate = new Date(date);
-            const currentYear = gregorianDate.getFullYear();
-            
-            // Determine Augustan year (starts in previous Gregorian year)
-            const augustanYear = currentYear - (gregorianDate.getMonth() === 11 &&
-                gregorianDate.getDate() >= (isLeapYear(currentYear + 1) ? 27 : 26) ? 0 : 1);
-            
-            // Augustan year starts on Dec 26 (27 in leap years) of previous Gregorian year
-            const augustanYearStart = new Date(
-                augustanYear,
-                11, // December
-                isLeapYear(augustanYear + 1) ? 27 : 26
-            );
-            
-            // Calculate days since Augustan new year
-            const diffTime = gregorianDate - augustanYearStart;
-            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-            
-            return {
-                year: augustanYear + 1,
-                monthIndex: Math.min(MONTHS_IN_YEAR - 1, Math.floor(diffDays / DAYS_IN_FULL_MONTH)),
-                day: (diffDays % DAYS_IN_FULL_MONTH) + 1
-            };
-        }
+        function getAugustanDateParts(date) { return parts(date); }
 
         // Get Augustan month index from Gregorian date
-        function getAugustanMonthIndex(date) {
-            const gregorianDate = new Date(date);
-            const currentYear = gregorianDate.getFullYear();
-            
-            // Determine Augustan year (starts in previous Gregorian year)
-            const augustanYear = currentYear - (gregorianDate.getMonth() === 11 &&
-                gregorianDate.getDate() >= (isLeapYear(currentYear + 1) ? 27 : 26) ? 0 : 1);
-            
-            // Augustan year starts on Dec 26 (27 in leap years) of previous Gregorian year
-            const augustanYearStart = new Date(
-                augustanYear,
-                11, // December
-                isLeapYear(augustanYear + 1) ? 27 : 26
-            );
-            
-            // Calculate days since Augustan new year
-            const diffTime = gregorianDate - augustanYearStart;
-            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-            
-            // Return month index (0-9)
-            return Math.min(9, Math.floor(diffDays / 40));
-        }
+        function getAugustanMonthIndex(date) { return parts(date).monthIndex; }
 
         // Navigate between months
         function navigateMonth(offset) {
@@ -571,29 +554,7 @@
 
         // Get Gregorian equivalent date
         function getGregorianEquivalent(monthIndex, day) {
-            const currentDate = new Date();
-            const currentYear = currentDate.getFullYear();
-            
-            // Determine Augustan year (starts in previous Gregorian year)
-            const augustanYear = currentYear - (currentDate.getMonth() === 11 &&
-                currentDate.getDate() >= (isLeapYear(currentYear + 1) ? 27 : 26) ? 0 : 1);
-            
-            // Augustan year starts on Dec 26 (27 in leap years) of previous Gregorian year
-            const augustanYearStart = new Date(
-                augustanYear,
-                11, // December
-                isLeapYear(augustanYear + 1) ? 27 : 26
-            );
-            
-            // Calculate days since Augustan new year (0-based)
-            const daysSinceNewYear = (monthIndex * DAYS_IN_FULL_MONTH) + (day - 1);
-            
-            // Calculate Gregorian date
-            const gregorianDate = new Date(augustanYearStart);
-            gregorianDate.setDate(augustanYearStart.getDate() + daysSinceNewYear);
-            
-            // Format as short date
-            return gregorianDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            return gregorian(parts(new Date()).year, monthIndex, day).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
         }
 
         // Update the time display
@@ -615,51 +576,12 @@
 
         // Get Augustan date string
         function getAugustanDate(date) {
-            const gregorianDate = new Date(date);
-            const currentYear = gregorianDate.getFullYear();
-            
-            // Determine Augustan year (starts in previous Gregorian year)
-            const augustanYear = currentYear - (gregorianDate.getMonth() === 11 &&
-                gregorianDate.getDate() >= (isLeapYear(currentYear + 1) ? 27 : 26) ? 0 : 1);
-            
-            // Augustan year starts on Dec 26 (27 in leap years) of previous Gregorian year
-            const augustanYearStart = new Date(
-                augustanYear,
-                11, // December
-                isLeapYear(augustanYear + 1) ? 27 : 26
-            );
-            
-            // Calculate days since Augustan new year
-            const diffTime = gregorianDate - augustanYearStart;
-            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-            
-            // Calculate Augustan month and day
-            const monthIndex = Math.min(9, Math.floor(diffDays / 40));
-            const day = (diffDays % 40) + 1;
-            
-            const namingSystem = document.getElementById('month-naming').value;
-            const augustanMonth = monthSystems[namingSystem][monthIndex];
-            
-            return `${augustanMonth} ${day}, ${augustanYear + 1}`;
+            const p = parts(date);
+            return `${monthSystems[document.getElementById('month-naming').value][p.monthIndex]} ${p.day}, ${p.year}`;
         }
 
         // Get Augustan time string
-        function getAugustanTime(date) {
-            const totalSeconds = (date.getHours() * 3600) + (date.getMinutes() * 60) + date.getSeconds();
-            const totalAugustanSeconds = Math.floor(totalSeconds * (100000 / 86400));
-            
-            const augustanHours = Math.floor(totalAugustanSeconds / 10000);
-            const remainingSeconds = totalAugustanSeconds % 10000;
-            const augustanMinutes = Math.floor(remainingSeconds / 100);
-            const augustanSeconds = remainingSeconds % 100;
-            
-            return `${augustanHours.toString().padStart(2, '0')}:${augustanMinutes.toString().padStart(2, '0')}:${augustanSeconds.toString().padStart(2, '0')}`;
-        }
-
-        // Check if a year is a leap year
-        function isLeapYear(year) {
-            return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
-        }
+        function getAugustanTime(date) { return time(date); }
 
         // Legend hover interactions
         document.addEventListener("DOMContentLoaded", function() {
