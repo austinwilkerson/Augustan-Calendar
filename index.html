@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Augustan Calendar — ten-day weeks, nine 40-day months, closing Thomas festival, decimal time, and daily reflections.">
+  <title>Augustan Calendar</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="container">
+    <header class="card">
+      <div class="header-top">
+        <div>
+          <p class="eyebrow">Augustan</p>
+          <h1>Augustan Calendar</h1>
+        </div>
+        <div class="header-actions">
+          <span id="gregorian-date" class="gregorian-today"></span>
+          <button id="theme-toggle" type="button" class="btn" aria-label="Toggle color theme">Theme</button>
+        </div>
+      </div>
+
+      <section class="clock-panel" aria-label="Current Augustan date and decimal clock">
+        <div class="clock-row">
+          <div class="augustan-now">
+            <span id="augustan-date" class="augustan-date-now"></span>
+            <span id="augustan-time" class="augustan-time" role="timer" aria-live="off"></span>
+          </div>
+          <div id="standard-time" class="standard-meta"></div>
+        </div>
+        <div class="progress-row">
+          <span id="year-progress-year">Augustan</span>
+          <div id="year-progress-track" class="progress-track" role="progressbar" aria-label="Augustan year progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="year-progress-fill" class="progress-fill"></div>
+          </div>
+          <span id="year-progress-pct">0%</span>
+        </div>
+      </section>
+    </header>
+
+    <section class="card" aria-label="Month view">
+      <nav class="calendar-nav" aria-label="Calendar navigation">
+        <div class="month-pager">
+          <button id="prev-year" type="button" class="btn btn-icon" aria-label="Previous year" title="Previous year">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
+          </button>
+          <button id="prev-month" type="button" class="btn btn-icon" aria-label="Previous month" title="Previous month">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h2 id="current-month" class="month-title">Petras</h2>
+          <button id="next-month" type="button" class="btn btn-icon" aria-label="Next month" title="Next month">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button id="next-year" type="button" class="btn btn-icon" aria-label="Next year" title="Next year">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg>
+          </button>
+        </div>
+
+        <div class="nav-controls">
+          <button id="today-btn" type="button" class="btn">Today</button>
+          <label for="month-naming" class="sr-only">Month naming system</label>
+          <select id="month-naming">
+            <option value="disciple">Disciples</option>
+            <option value="numerical">Numerical</option>
+            <option value="seasonal">Seasonal</option>
+          </select>
+          <label for="month-select" class="sr-only">Select month</label>
+          <select id="month-select"></select>
+        </div>
+      </nav>
+
+      <div id="weekday-headers" class="weekday-headers" aria-hidden="true"></div>
+      <div id="calendar" class="calendar-grid"></div>
+    </section>
+
+    <section class="card detail-grid" aria-label="Selected day details and reflection">
+      <div>
+        <p class="eyebrow">Selected Day</p>
+        <h2 id="detail-date" class="detail-date-title"></h2>
+        <p id="detail-sub" class="detail-sub"></p>
+        <div id="detail-badges" class="badge-row"></div>
+      </div>
+      <div class="reflection-box">
+        <p id="reflection-heading" class="reflection-heading">Daily Reflection</p>
+        <blockquote id="reflection-quote" class="reflection-quote"></blockquote>
+        <p id="reflection-attribution" class="reflection-attribution"></p>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Day themes">
+      <div class="legend-header">
+        <h2 class="legend-title">Day Themes</h2>
+        <p class="legend-hint">Hover to preview or select to filter</p>
+      </div>
+      <div class="legend-list">
+        <button type="button" class="legend-btn" data-theme="Spirit" aria-pressed="false">
+          <span class="legend-swatch swatch-spirit" aria-hidden="true"></span>
+          <span>Spirit · Primeday</span>
+        </button>
+        <button type="button" class="legend-btn" data-theme="Soul" aria-pressed="false">
+          <span class="legend-swatch swatch-soul" aria-hidden="true"></span>
+          <span>Soul · Pentaday</span>
+        </button>
+        <button type="button" class="legend-btn" data-theme="Mind" aria-pressed="false">
+          <span class="legend-swatch swatch-mind" aria-hidden="true"></span>
+          <span>Mind · Hexaday</span>
+        </button>
+        <button type="button" class="legend-btn" data-theme="Body" aria-pressed="false">
+          <span class="legend-swatch swatch-body" aria-hidden="true"></span>
+          <span>Body · Deceday</span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Created by Austin Wilkerson · MIT License · Companion apps:
+      <a href="https://github.com/austinwilkerson/omarchy-augustan-calendar">Omarchy Desktop Plugin</a> ·
+      <a href="https://github.com/austinwilkerson/augustan-calendar-android">Android App</a>
+    </footer>
+  </main>
+
+  <script src="./calendar.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
